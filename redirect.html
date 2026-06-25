@@ -60,35 +60,53 @@
   </div>
 
   <script>
-    const TUNNEL_FILE = 'HGStunel.txt';
+    const NGROK_API = 'http://localhost:4040/api/tunnels';
+
+    async function getNgrokUrl() {
+      try {
+        const response = await fetch(NGROK_API);
+        const data = await response.json();
+        const tunnels = data.tunnels || [];
+        
+        // Tim tunnel HTTPS
+        const httpsTunnel = tunnels.find(t => t.proto === 'https');
+        if (httpsTunnel) {
+          return httpsTunnel.public_url;
+        }
+        
+        // Neu khong co HTTPS, lay HTTP
+        const httpTunnel = tunnels.find(t => t.proto === 'http');
+        if (httpTunnel) {
+          return httpTunnel.public_url;
+        }
+        
+        return null;
+      } catch (e) {
+        console.error('Loi lay ngrok URL:', e);
+        return null;
+      }
+    }
 
     async function redirect() {
       const statusEl = document.getElementById('status');
       const urlEl = document.getElementById('currentUrl');
 
-      try {
-        statusEl.textContent = 'Dang doc HGStunel.txt...';
-        
-        const response = await fetch(TUNNEL_FILE);
-        const url = (await response.text()).trim();
+      statusEl.textContent = 'Dang ket noi ngrok API...';
 
-        if (url && url.startsWith('http')) {
-          urlEl.textContent = 'URL: ' + url;
-          statusEl.textContent = 'Dang chuyen huong...';
-          statusEl.className = 'success';
-          
-          // Redirect sau 1 giay
-          setTimeout(() => {
-            window.location.href = url;
-          }, 1000);
-        } else {
-          throw new Error('URL khong hop le');
-        }
-      } catch (e) {
-        statusEl.textContent = 'Loi: Khong the lay URL';
+      const url = await getNgrokUrl();
+
+      if (url) {
+        urlEl.textContent = 'URL: ' + url;
+        statusEl.textContent = 'Dang chuyen huong...';
+        statusEl.className = 'success';
+        
+        setTimeout(() => {
+          window.location.href = url;
+        }, 1000);
+      } else {
+        statusEl.textContent = 'Loi: Khong the lay URL tu ngrok';
         statusEl.className = 'error';
-        urlEl.innerHTML = 'Vui long kiem tra lai HGStunel.txt';
-        console.error(e);
+        urlEl.innerHTML = 'Ngrok dang khong chay hoac khong the truy cap.<br>Vui long kiem tra ngrok tren may tinh.';
       }
     }
 
