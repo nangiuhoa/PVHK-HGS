@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redirecting...</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background: #f0f0f0;
+    }
+    .container {
+      text-align: center;
+      padding: 40px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #3498db;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .url-display {
+      font-size: 14px;
+      color: #666;
+      margin-top: 15px;
+      word-break: break-all;
+      padding: 10px;
+      background: #f9f9f9;
+      border-radius: 5px;
+    }
+    .error {
+      color: #e74c3c;
+    }
+    .success {
+      color: #27ae60;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>HGS KPI Redirect</h2>
+    <div class="spinner"></div>
+    <p id="status">Dang kiem tra...</p>
+    <div class="url-display" id="currentUrl">Dang load...</div>
+  </div>
+
+  <script>
+    const FALLBACK_API = 'https://aa2f-2405-4802-4f8-3a60-241e-dd2-7472-d5b5.ngrok-free.app';
+    const TUNNEL_FILE = '/HGStunel.txt';
+
+    async function redirect() {
+      const statusEl = document.getElementById('status');
+      const urlEl = document.getElementById('currentUrl');
+
+      // Try current hardcoded URL first
+      try {
+        statusEl.textContent = 'Dang ket noi toi server...';
+        const response = await fetch(FALLBACK_API + '/KPI.html', {
+          method: 'HEAD',
+          mode: 'no-cors',
+          cache: 'no-cache'
+        });
+        
+        // If we get here without error, URL is valid
+        statusEl.textContent = 'Ket noi thanh cong!';
+        statusEl.className = 'success';
+        urlEl.textContent = 'Dang chuyen huong...';
+        
+        // Redirect to the app
+        setTimeout(() => {
+          window.location.href = FALLBACK_API;
+        }, 500);
+        
+      } catch (e) {
+        // Connection failed, try to get new URL from tunnel file
+        statusEl.textContent = 'Server khong phan hoi. Dang lay URL moi...';
+        statusEl.className = 'error';
+        
+        try {
+          const tunnelResponse = await fetch(FALLBACK_API + TUNNEL_FILE);
+          const newUrl = await tunnelResponse.text();
+          
+          if (newUrl && newUrl.trim()) {
+            urlEl.textContent = 'URL moi: ' + newUrl.trim();
+            setTimeout(() => {
+              window.location.href = newUrl.trim();
+            }, 1000);
+          } else {
+            throw new Error('Empty URL');
+          }
+        } catch (e2) {
+          // Last resort: show manual link
+          urlEl.innerHTML = 'Khong the tu dong chuyen huong.<br><br>' +
+            '<a href="' + FALLBACK_API + '">Click vao day de truy cap</a>';
+        }
+      }
+    }
+
+    redirect();
+  </script>
+</body>
+</html>
