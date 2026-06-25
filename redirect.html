@@ -20,7 +20,9 @@
       background: white;
       border-radius: 10px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      max-width: 90%;
     }
+    h2 { color: #333; margin-bottom: 20px; }
     .spinner {
       width: 40px;
       height: 40px;
@@ -34,6 +36,7 @@
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
+    #status { color: #666; margin: 15px 0; }
     .url-display {
       font-size: 14px;
       color: #666;
@@ -43,71 +46,49 @@
       background: #f9f9f9;
       border-radius: 5px;
     }
-    .error {
-      color: #e74c3c;
-    }
-    .success {
-      color: #27ae60;
-    }
+    .error { color: #e74c3c; }
+    .success { color: #27ae60; }
+    a { color: #3498db; }
   </style>
 </head>
 <body>
   <div class="container">
     <h2>HGS KPI Redirect</h2>
     <div class="spinner"></div>
-    <p id="status">Dang kiem tra...</p>
+    <p id="status">Dang lay URL...</p>
     <div class="url-display" id="currentUrl">Dang load...</div>
   </div>
 
   <script>
-    const FALLBACK_API = 'https://aa2f-2405-4802-4f8-3a60-241e-dd2-7472-d5b5.ngrok-free.app';
-    const TUNNEL_FILE = '/HGStunel.txt';
+    const TUNNEL_FILE = 'HGStunel.txt';
 
     async function redirect() {
       const statusEl = document.getElementById('status');
       const urlEl = document.getElementById('currentUrl');
 
-      // Try current hardcoded URL first
       try {
-        statusEl.textContent = 'Dang ket noi toi server...';
-        const response = await fetch(FALLBACK_API + '/KPI.html', {
-          method: 'HEAD',
-          mode: 'no-cors',
-          cache: 'no-cache'
-        });
+        statusEl.textContent = 'Dang doc HGStunel.txt...';
         
-        // If we get here without error, URL is valid
-        statusEl.textContent = 'Ket noi thanh cong!';
-        statusEl.className = 'success';
-        urlEl.textContent = 'Dang chuyen huong...';
-        
-        // Redirect to the app
-        setTimeout(() => {
-          window.location.href = FALLBACK_API;
-        }, 500);
-        
-      } catch (e) {
-        // Connection failed, try to get new URL from tunnel file
-        statusEl.textContent = 'Server khong phan hoi. Dang lay URL moi...';
-        statusEl.className = 'error';
-        
-        try {
-          const tunnelResponse = await fetch(FALLBACK_API + TUNNEL_FILE);
-          const newUrl = await tunnelResponse.text();
+        const response = await fetch(TUNNEL_FILE);
+        const url = (await response.text()).trim();
+
+        if (url && url.startsWith('http')) {
+          urlEl.textContent = 'URL: ' + url;
+          statusEl.textContent = 'Dang chuyen huong...';
+          statusEl.className = 'success';
           
-          if (newUrl && newUrl.trim()) {
-            urlEl.textContent = 'URL moi: ' + newUrl.trim();
-            setTimeout(() => {
-              window.location.href = newUrl.trim();
-            }, 1000);
-          } else {
-            throw new Error('Empty URL');
-          }
-        } catch (e2) {
-          // Last resort: show manual link
-          urlEl.innerHTML = 'Khong the tu dong chuyen huong.<br><br>' +
-            '<a href="' + FALLBACK_API + '">Click vao day de truy cap</a>';
+          // Redirect sau 1 giay
+          setTimeout(() => {
+            window.location.href = url;
+          }, 1000);
+        } else {
+          throw new Error('URL khong hop le');
         }
+      } catch (e) {
+        statusEl.textContent = 'Loi: Khong the lay URL';
+        statusEl.className = 'error';
+        urlEl.innerHTML = 'Vui long kiem tra lai HGStunel.txt';
+        console.error(e);
       }
     }
 
